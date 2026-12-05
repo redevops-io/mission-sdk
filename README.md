@@ -25,13 +25,13 @@ run time.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install "redevops-mission @ git+https://github.com/redevops-io/mission-sdk.git@v0.3.10"
+pip install "redevops-mission @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.0"
 git clone --depth 1 https://github.com/redevops-io/mission-sdk.git      # for the example files only
 python mission-sdk/examples/00_minimal/main.py              # plan, run, explain, replay, verify
 python mission-sdk/examples/02_governed_quickstart/main.py  # adds an approval gate and a sealed "receipt"
 ```
 
-(The example files come from the default branch; the installed package comes from the `v0.3.10` tag.
+(The example files come from the default branch; the installed package comes from the `v0.4.0` tag.
 `02_governed_quickstart` is included from `v0.3.8`.) What was actually run, on which OS and commit, and its exact output:
 [docs/quickstart-verified.md](docs/quickstart-verified.md).
 
@@ -74,13 +74,13 @@ a fourth runtime. This SDK is the front door to the Mission part. Glossary:
 
 ```bash
 # from a git tag (needs git on PATH)
-pip install "redevops-mission @ git+https://github.com/redevops-io/mission-sdk.git@v0.3.10"
+pip install "redevops-mission @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.0"
 # …or from a clone
 pip install -e .                      # the SDK + its pinned agentic-os runtime; exposes the `rdo` command
 ```
 
 Optional adoption extras (`[langgraph]`, `[langchain]`, `[telemetry]`, `[full]`), e.g.
-`pip install "redevops-mission[langgraph] @ git+https://github.com/redevops-io/mission-sdk.git@v0.3.10"`. The default
+`pip install "redevops-mission[langgraph] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.0"`. The default
 install needs **no provider key and no network** to run the minimal example. Check the environment any time
 with `rdo doctor`.
 
@@ -155,10 +155,15 @@ rdo doctor                                        # environment + live minimal-m
 rdo mission validate examples/revenue_rescue/mission.py   # static + compile checks (no execution)
 rdo mission explain  examples/revenue_rescue/mission.py   # the compiled physical graph
 rdo mission simulate examples/revenue_rescue/mission.py   # dry-run cost/latency/approvals/success
-rdo mission run      examples/revenue_rescue/mission.py --approve   # execute on the local profile
-rdo mission bundle   examples/revenue_rescue/mission.py --out run.json   # seal a replayable bundle
+rdo mission run      examples/revenue_rescue/mission.py --approve --approver you --allow-local-effects   # execute on the local profile
+rdo mission bundle   examples/revenue_rescue/mission.py --approver you --allow-local-effects --out run.json   # seal a replayable bundle
 rdo mission replay   examples/revenue_rescue/mission.py run.json         # reproduce it
 ```
+
+`--approver` names the person who approves the gates (recorded with each approval). `--allow-local-effects` lets the
+example's own in-process operators take their side effects under a named local test policy; without it a side-effecting
+step is refused (`authority_denied`), and in the production profile the policy is refused. See
+[Who acts, and what authorises side effects](QUICKSTART.md#who-acts-and-what-authorises-side-effects).
 
 Full verb list and the M3 status: [QUICKSTART.md](QUICKSTART.md).
 

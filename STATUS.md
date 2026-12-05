@@ -1,6 +1,6 @@
 # Status
 
-Last verification date: **2026-11-24**. Package version `0.3.10` (`redevops_mission.__version__`).
+Last verification date: **2026-12-05**. Package version `0.4.0` (`redevops_mission.__version__`).
 
 **Maturity: alpha.** Reference SDK. Not a production service. Not independently validated.
 
@@ -13,7 +13,7 @@ Last verification date: **2026-11-24**. Package version `0.3.10` (`redevops_miss
 | `explain` / `validate` / `simulate` / `profile` without execution | `tests/`, CI `quickstart` job |
 | Sealed case bundle, `verify_bundle`, `replay_bundle` | `examples/00_minimal`, `tests/adoption` |
 | `rdo` CLI verbs (`init validate explain profile simulate run bundle replay ci doctor`) | CI `quickstart` and `replay` jobs |
-| Test suite | `python -m pytest -q` -> 44 passed (2026-10-15, fresh venv, see quickstart-verified) |
+| Test suite | `python -m pytest -q` -> 55 passed (2026-12-05, fresh Python 3.11 venv, agentic-os `v0.7.0`) |
 
 ## Proposed / not claimed
 
@@ -24,7 +24,7 @@ Last verification date: **2026-11-24**. Package version `0.3.10` (`redevops_miss
 
 ## Limitations
 
-- Alpha API; names and signatures may change between `0.3.x` tags.
+- Alpha API; names and signatures may change between minor tags (`0.3.x` to `0.4.0` changed what approving and running side effects need, see [COMPATIBILITY.md](COMPATIBILITY.md#upgrading-from-03x-to-040)).
 - Hard dependency on `agentic-os` through a git pin (`pyproject.toml`), so installing needs `git` and GitHub access.
 - Default execution is local and single node. "Receipt" in these docs means the sealed `CaseBundle`; the SDK
   has no class by that name.
@@ -40,7 +40,7 @@ Last verification date: **2026-11-24**. Package version `0.3.10` (`redevops_miss
   checked by hand once (2026-10-15).
 - Tested on Linux x86_64 with Python 3.12 only (declared minimum 3.11).
 - `COMPATIBILITY.md` pins are maintained by hand.
-- GitHub has one release (`v0.1.0-alpha`) while tags run to `v0.3.10`; see [CHANGELOG](CHANGELOG.md).
+- GitHub has one release (`v0.1.0-alpha`) while tags run to `v0.4.0`; see [CHANGELOG](CHANGELOG.md).
 
 ## Evidence
 

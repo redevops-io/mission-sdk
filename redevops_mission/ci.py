@@ -5,6 +5,11 @@ the grants), **budget** (simulated spend within budget), **run** (drives to a te
 auto-approving the declared gates), **regression** (the final world contains the golden outcomes), and
 **replay** (a fresh runtime rehydrating the same event log reconstructs the same terminal state). The
 runtime's report type is mapped to an SDK type so no internal class crosses the boundary.
+
+The gate is a test harness over the program's own in-process operators: the runtime's CI driver approves the
+declared gates without a person. It therefore runs under a named ``AuthorityTestPolicy`` that lets those operators
+take effect and allows anonymous approval (``CI_POLICY`` unless the caller gives its own). The runtime records the
+policy in the mission log and refuses it in the production profile, so the gate never runs against production authority.
 """
 from __future__ import annotations
 
@@ -15,10 +20,17 @@ from ._compile import build_registry, register_program_template
 
 ensure_runtime()
 
+from agentic_os.mission.authority_policy import AuthorityTestPolicy  # noqa: E402
 from agentic_os.mission.executor import Executor  # noqa: E402
 from agentic_os.mission.mission_ci import run_mission_ci  # noqa: E402
 from agentic_os.mission.operator_sdk import LocalOperatorClient  # noqa: E402
 from agentic_os.mission.runtime import MissionRuntime  # noqa: E402
+
+
+#: the policy the promotion gate runs under unless the caller gives its own (see the module docstring)
+CI_POLICY = AuthorityTestPolicy.allow_all(
+    "rdo-mission-ci", "promotion gate over the program's in-process operators; its driver approves the declared gates",
+    anonymous_operators=True)
 
 
 @dataclass
@@ -47,12 +59,19 @@ def _gate_capabilities(operators, program) -> list[str]:
     return sorted(names)
 
 
-def mission_ci(program, operators, *, golden: dict | None = None) -> CIResult:
+def mission_ci(program, operators, *, golden: dict | None = None,
+               test_policy: AuthorityTestPolicy | None = None) -> CIResult:
+    policy = CI_POLICY if test_policy is None else test_policy
+    if not policy.anonymous_operators:
+        raise ValueError("mission_ci: the runtime's CI driver approves without a principal, so its test policy must allow "
+                         "anonymous operators")
+
     def factory(store):
         return MissionRuntime(
             build_registry(operators),
             Executor(LocalOperatorClient({op.name: op for op in operators})),
             store=store,
+            test_policy=policy,
         )
 
     register_program_template(program)   # plan from the program's own steps, whatever its source

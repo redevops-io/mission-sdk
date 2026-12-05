@@ -1,7 +1,7 @@
 """`rdo mission init <name>` — scaffold a runnable starter mission.
 
 Writes `<dir>/<name>/mission.py`: a three-step mission (fetch → process → [approval] publish) with its
-capabilities, authored through the SDK surface. It validates and runs (`--approve`) out of the box, so a
+capabilities, authored through the SDK surface. It validates and runs (`--approve --approver <you> --allow-local-effects`) out of the box, so a
 new author edits a working mission rather than starting from a blank file.
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ _STARTER = '''"""{title} — a starter mission scaffolded by `rdo mission init`.
 
 Edit the steps and capabilities below, then:
     rdo mission validate {name}/mission.py
-    rdo mission run      {name}/mission.py --approve
+    rdo mission run      {name}/mission.py --approve --approver <you> --allow-local-effects
     rdo mission ci       {name}/mission.py
 """
 from __future__ import annotations

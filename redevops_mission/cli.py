@@ -5,6 +5,10 @@ M0 verbs: `validate` and `explain`. Both load a *mission module* (a `.py` file e
 
     rdo mission validate examples/revenue_rescue/mission.py
     rdo mission explain  examples/revenue_rescue/mission.py
+
+Verbs that execute (`run`, `bundle`, `verify`) follow the runtime's authority rules: a gate is approved only by the
+person named with `--approver`, and the program's side-effecting steps take effect only with `--allow-local-effects`
+(a named test policy, recorded in the mission log and refused in the production profile).
 """
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ import importlib.util
 import sys
 
 from .api import explain, profile, simulate, validate
+from .authority import local_principal, local_test_policy
 from ._compile import CompileError
 from .bundle import CaseBundle, diff_bundles, diff_text, export_bundle, replay_bundle, verify_bundle
 from .ci import mission_ci
@@ -71,11 +76,31 @@ def _cmd_profile(args) -> int:
     return 0
 
 
+def _local_authority(args, verb: str) -> dict:
+    """The approver and the side-effect policy a local verb runs with: only what the command line named."""
+    kw: dict = {}
+    if getattr(args, "approver", None):
+        kw["approver"] = local_principal(args.approver)
+    if getattr(args, "allow_local_effects", False):
+        kw["test_policy"] = local_test_policy(
+            "rdo-local", f"rdo mission {verb}: the program's own in-process operators on the local profile")
+    return kw
+
+
+def _effects_hint(state: str, outcome) -> None:
+    if state == "failed" and isinstance(outcome, dict) and outcome.get("blocked") == "authority_denied":
+        print("  hint: a side-effecting step had no authority; on the local profile pass --allow-local-effects")
+
+
 def _cmd_run(args) -> int:
+    if args.approve and not args.approver:
+        print("run: --approve needs --approver <id> (the person who approves the gates)")
+        return 1
     program, operators = _load_module(args.target)
     result = run_program(program, operators, approve=args.approve, ledger_path=args.ledger,
-                         secure=getattr(args, "secure", False))
+                         secure=getattr(args, "secure", False), **_local_authority(args, "run"))
     print(result.to_text())
+    _effects_hint(result.state, result.outcome)
     if result.succeeded:
         return 0
     return 2 if result.state == "waiting_human" else 1
@@ -83,7 +108,8 @@ def _cmd_run(args) -> int:
 
 def _cmd_bundle(args) -> int:
     program, operators = _load_module(args.target)
-    bundle = export_bundle(program, operators)
+    bundle = export_bundle(program, operators, approve=bool(args.approver), **_local_authority(args, "bundle"))
+    _effects_hint(bundle.state, bundle.outcome)
     if args.out:
         with open(args.out, "w") as f:
             f.write(bundle.to_json())
@@ -126,13 +152,15 @@ def _cmd_init(args) -> int:
         return 1
     print(f"init: wrote {path}\n"
           f"  next:  rdo mission validate {path}\n"
-          f"         rdo mission run      {path} --approve")
+          f"         rdo mission run      {path} --approve --approver <you> --allow-local-effects")
     return 0
 
 
 def _cmd_verify(args) -> int:
     program, operators = _load_module(args.target)
-    report = verify_bundle(export_bundle(program, operators))
+    bundle = export_bundle(program, operators, approve=bool(args.approver), **_local_authority(args, "verify"))
+    _effects_hint(bundle.state, bundle.outcome)
+    report = verify_bundle(bundle)
     print(report.to_text())
     return 0 if report.succeeded and report.integrity_ok else 1
 
@@ -187,6 +215,15 @@ def _cmd_doctor(args) -> int:
     return 0 if ok_all else 1
 
 
+def _add_authority_args(p) -> None:
+    p.add_argument("--approver", metavar="ID", default=None,
+                   help="the person who approves human gates (recorded with each approval); "
+                        "without it a gate stays waiting (run, bundle and verify approve only when it is given)")
+    p.add_argument("--allow-local-effects", action="store_true",
+                   help="let the program's own operators take side effects under a named local test policy "
+                        "(recorded in the mission log; refused when AGENTIC_OS_PROFILE=production)")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rdo", description="ReDevOps developer CLI")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -211,9 +248,11 @@ def main(argv: list[str] | None = None) -> int:
     ):
         p = verbs.add_parser(verb, help=helptext)
         p.add_argument("target", help=TARGET)
+        if verb in ("run", "verify"):
+            _add_authority_args(p)
         if verb == "run":
             p.add_argument("--approve", action="store_true",
-                           help="auto-approve human gates and drive to completion")
+                           help="approve human gates as --approver and drive to completion")
             p.add_argument("--ledger", metavar="PATH", default=None,
                            help="persist the event ledger to an append-only file (default: in-memory)")
             p.add_argument("--secure", action="store_true",
@@ -224,6 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     pb = verbs.add_parser("bundle", help="run + export a portable, self-verifying case bundle")
     pb.add_argument("target", help=TARGET)
     pb.add_argument("--out", metavar="PATH", default=None, help="write the bundle JSON here (default: stdout)")
+    _add_authority_args(pb)
     pb.set_defaults(_fn=_cmd_bundle)
 
     pr = verbs.add_parser("replay", help="rebuild a run from its bundle and confirm the terminal state")

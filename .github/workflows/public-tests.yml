@@ -52,7 +52,7 @@ jobs:
         with: { python-version: "3.11" }
       - run: pip install -e .
       - run: |
-          rdo mission bundle examples/revenue_rescue/mission.py --out /tmp/run.json
+          rdo mission bundle examples/revenue_rescue/mission.py --approver ci --allow-local-effects --out /tmp/run.json
           rdo mission replay examples/revenue_rescue/mission.py /tmp/run.json
 
   adoption-tests:                # guarantee: the public adoption guarantees hold (grouped by outcome, not module)

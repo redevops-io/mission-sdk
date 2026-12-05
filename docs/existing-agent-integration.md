@@ -79,8 +79,11 @@ capability("billing.charge", handler=charge_customer, provides=["charge_done"],
            side_effecting=True, approval_required=True, undo="billing.refund", permissions=["billing:write"])
 ```
 
-Then `run_program(PROGRAM, OPERATORS, approve=True)` applies the pending approval; without it, the run parks
-at the human gate. See [`examples/revenue_rescue/`](../examples/revenue_rescue/) for a full human-gated saga.
+Then `run_program(PROGRAM, OPERATORS, approve=True, approver=me, test_policy=EFFECTS)` applies the pending approval
+as `me` (an authenticated principal, for the local profile `local_principal("you")`); without `approve`, the run parks
+at the human gate. A side-effecting step runs only under authority: the owner's envelopes (`authority_guard=`) or,
+outside production, a named test policy (`local_test_policy(...)`). See
+[QUICKSTART.md](../QUICKSTART.md#who-acts-and-what-authorises-side-effects). See [`examples/revenue_rescue/`](../examples/revenue_rescue/) for a full human-gated saga.
 
 ## What you should NOT do
 

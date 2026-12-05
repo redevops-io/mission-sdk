@@ -8,6 +8,7 @@ permissible calls (read PII, then egress externally) correlates to DENY.
 """
 from __future__ import annotations
 
+from _authority import EFFECTS
 from redevops_mission import MissionProgram, Operator, capability, run_program, step, template
 
 
@@ -37,13 +38,13 @@ PROGRAM = MissionProgram.from_template(
 
 
 def test_insecure_run_has_no_security_assessment():
-    r = run_program(PROGRAM, OPERATORS)                      # secure=False (default)
+    r = run_program(PROGRAM, OPERATORS, test_policy=EFFECTS)   # secure=False (default)
     assert r.succeeded
     assert r.disposition is None and r.spans == []          # nothing wired, nothing surfaced
 
 
 def test_secure_run_correlates_pii_read_then_egress_to_deny():
-    r = run_program(PROGRAM, OPERATORS, secure=True)
+    r = run_program(PROGRAM, OPERATORS, secure=True, test_policy=EFFECTS)
     assert r.succeeded                                       # each call was individually permissible
     assert r.disposition == "DENY"                          # the SERIES is an exfiltration shape
     assert r.containment == "CONTAINED"                     # DENY drives containment
@@ -60,7 +61,7 @@ def test_delegated_authority_refuses_a_capability_beyond_the_lease():
     from runtime_contracts import AuthorityContext, PrincipalRef
     auth = AuthorityContext(authority_id="m", principal=PrincipalRef(id="svc:ad", kind="service"),
                             purpose="run", scope=("read:crm",))
-    r = run_program(PROGRAM, OPERATORS, secure=True, authority=auth)
+    r = run_program(PROGRAM, OPERATORS, secure=True, authority=auth, test_policy=EFFECTS)
     # crm.read (read:crm) is covered and runs; storage.upload (write:storage) is refused before its side
     # effect, so the mission does not reach success.
     assert not r.succeeded

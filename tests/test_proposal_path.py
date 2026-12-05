@@ -11,6 +11,8 @@ from redevops_mission import (
 )
 from redevops_mission.bundle import CaseBundle
 
+from _authority import APPROVER, EFFECTS
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, os.pardir, "examples", "from_proposal", "mission.py")
 
@@ -50,7 +52,7 @@ def test_compiler_emitted_mission_validates_runs_and_gates():
     m = _load()
     assert m.PROGRAM.source == "compiler:quantify"          # provenance survived
     assert validate(m.PROGRAM, m.OPERATORS).passed          # same validate as a hand-authored program
-    assert run_program(m.PROGRAM, m.OPERATORS, approve=True).succeeded
+    assert run_program(m.PROGRAM, m.OPERATORS, approve=True, approver=APPROVER, test_policy=EFFECTS).succeeded
     r = mission_ci(m.PROGRAM, m.OPERATORS)
     assert r.passed                                         # same ci gate, regardless of source
 
@@ -69,7 +71,7 @@ def test_replay_of_proposal_is_self_contained_in_a_fresh_process():
     from agentic_os.mission.templates import TEMPLATES
 
     m = _load()
-    b = export_bundle(m.PROGRAM, m.OPERATORS)          # succeeds; carries its step definitions
+    b = export_bundle(m.PROGRAM, m.OPERATORS, approver=APPROVER, test_policy=EFFECTS)   # succeeds; carries its step definitions
     TEMPLATES.pop(m.PROGRAM.name, None)                # forget the dynamically-registered template
     r = replay_bundle(b, m.OPERATORS)                  # must re-register from bundle.steps
     assert r.consistent and r.integrity_ok

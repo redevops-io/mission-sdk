@@ -13,6 +13,9 @@ from .api import (
     Explanation, ProfileReport, SimReport, ValidateReport, explain, profile, simulate, validate,
 )
 from .authoring import Operator, capability, step, template
+from .authority import (
+    AuthenticatedPrincipal, AuthorityTestPolicy, PrincipalRequired, StaticCeiling, local_principal, local_test_policy,
+)
 from .bundle import (
     CaseBundle, ReplayResult, VerifyReport, diff_bundles, export_bundle, replay_bundle, verify_bundle,
 )
@@ -22,7 +25,7 @@ from .profiles import RunResult, pending_tasks, resume_program, run_program
 from .program import MissionProgram, MissionProposal, MissionStep
 from .scaffold import init_mission
 
-__version__ = "0.3.10"
+__version__ = "0.4.0"
 
 __all__ = [
     "template", "step", "capability", "Operator",
@@ -31,6 +34,8 @@ __all__ = [
     "open_event_store",
     "export_bundle", "replay_bundle", "diff_bundles", "verify_bundle",
     "mission_ci", "init_mission",
+    "local_principal", "local_test_policy", "AuthenticatedPrincipal", "AuthorityTestPolicy", "PrincipalRequired",
+    "StaticCeiling",
     "ValidateReport", "Explanation", "SimReport", "ProfileReport", "RunResult",
     "CaseBundle", "ReplayResult", "VerifyReport", "CIResult",
 ]
