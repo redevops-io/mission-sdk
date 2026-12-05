@@ -17,6 +17,8 @@ import threading
 from redevops_mission import MissionProgram, Operator, capability, run_program, step, template
 from redevops_mission.profiles import drive
 
+from _authority import EFFECTS
+
 
 def _two_independent(handlers):
     """A mission with two independent (dependency-free) nodes → one ready wave."""
@@ -133,7 +135,7 @@ def test_2b_bounded_provider_fanout_is_capped_by_max_parallelism():
                        concurrency_key="provider:seedance", max_parallelism=2) for i in range(5)]
     steps = [step(f"clip{i}", need=f"render clip {i}") for i in range(5)]
     prog, ops = _fanout("p2b", steps, caps)
-    rt, mid, m, _ = drive(prog, ops, concurrency=8)
+    rt, mid, m, _ = drive(prog, ops, concurrency=8, test_policy=EFFECTS)
     assert m.state.value == "succeeded"
     peaks = [w["peak_parallel_nodes"] for w in _waves(rt, mid)]
     assert peaks and max(peaks) <= 2, f"provider fan-out exceeded its limit: peaks={peaks}"
@@ -153,7 +155,7 @@ def test_2c_conflicting_resource_serializes_with_an_auditable_reason():
     steps = [step("prod_a", need="deploy prod a"), step("prod_b", need="deploy prod b"),
              step("staging", need="deploy staging")]
     prog, ops = _fanout("p2c", steps, caps)
-    rt, mid, m, _ = drive(prog, ops, concurrency=8)
+    rt, mid, m, _ = drive(prog, ops, concurrency=8, test_policy=EFFECTS)
     assert m.state.value == "succeeded"
     w0 = _waves(rt, mid)[0]
     # exactly one prod writer + staging run together; the other prod writer is held with a keyed reason
@@ -171,7 +173,7 @@ def test_scheduler_config_and_observed_peak_are_on_the_record():
                        concurrency_key="provider:seedance", max_parallelism=2) for i in range(5)]
     steps = [step(f"clip{i}", need=f"render clip {i}") for i in range(5)]
     prog, ops = _fanout("pcfg", steps, caps)
-    r = run_program(prog, ops, concurrency=8)
+    r = run_program(prog, ops, concurrency=8, test_policy=EFFECTS)
     cfg = r.scheduler_config
     assert cfg["requested_concurrency"] == 8 and cfg["effective_max_concurrency"] == 8
     assert cfg["scheduler_policy"] == "safe_parallel" and cfg["bound_by"] == "executor_pool"

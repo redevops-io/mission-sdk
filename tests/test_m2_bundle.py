@@ -9,6 +9,8 @@ from redevops_mission import (
 )
 from redevops_mission.bundle import CaseBundle
 
+from _authority import APPROVER, EFFECTS
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLES = os.path.join(HERE, os.pardir, "examples")
 
@@ -31,7 +33,7 @@ def test_deploy_release_fixture_validates():
 
 def test_bundle_export_and_integrity():
     m = _load("deploy_release")
-    b = export_bundle(m.PROGRAM, m.OPERATORS)      # auto-approves the publish gate
+    b = export_bundle(m.PROGRAM, m.OPERATORS, approver=APPROVER, test_policy=EFFECTS)   # approves the publish gate
     assert b.state == "succeeded"
     assert b.integrity_ok()
     assert b.timeline().count("NodeSucceeded") == 4
@@ -41,7 +43,7 @@ def test_bundle_export_and_integrity():
 
 def test_replay_is_consistent():
     m = _load("deploy_release")
-    b = export_bundle(m.PROGRAM, m.OPERATORS)
+    b = export_bundle(m.PROGRAM, m.OPERATORS, approver=APPROVER, test_policy=EFFECTS)
     r = replay_bundle(b, m.OPERATORS)
     assert r.consistent and r.integrity_ok
     assert r.recorded_state == r.replayed_state == "succeeded"
@@ -49,7 +51,7 @@ def test_replay_is_consistent():
 
 def test_replay_detects_tamper():
     m = _load("deploy_release")
-    b = export_bundle(m.PROGRAM, m.OPERATORS)
+    b = export_bundle(m.PROGRAM, m.OPERATORS, approver=APPROVER, test_policy=EFFECTS)
     b.events.append({"seq": 999, "type": "Forged", "payload": {}})   # tamper after digest
     r = replay_bundle(b, m.OPERATORS)
     assert not r.integrity_ok and not r.consistent
@@ -64,8 +66,8 @@ def test_verify_reports_success_and_integrity():
 
 def test_diff_success_vs_parked():
     m = _load("revenue_rescue")
-    done = export_bundle(m.PROGRAM, m.OPERATORS, approve=True)     # succeeds
-    parked = export_bundle(m.PROGRAM, m.OPERATORS, approve=False)  # parks at the gate
+    done = export_bundle(m.PROGRAM, m.OPERATORS, approve=True, approver=APPROVER, test_policy=EFFECTS)   # succeeds
+    parked = export_bundle(m.PROGRAM, m.OPERATORS, approve=False, test_policy=EFFECTS)  # parks at the gate
     d = diff_bundles(done, parked)
     assert d["state"] == {"a": "succeeded", "b": "waiting_human"}
     assert "event_count" in d and "outcome_world" in d

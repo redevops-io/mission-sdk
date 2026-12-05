@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from ._bootstrap import ensure_runtime
 from ._compile import build_registry, register_program_template
 from .adapters import LocalEventLedger
+from .authority import require_principal
 
 ensure_runtime()
 
@@ -19,7 +20,8 @@ from agentic_os.mission.runtime import MissionRuntime  # noqa: E402
 
 
 def local_runtime(operators, *, ledger_path: str | None = None, secure: bool = False,
-                  sandbox=None, authority=None, concurrency: int | None = None, store=None):
+                  sandbox=None, authority=None, concurrency: int | None = None, store=None,
+                  test_policy=None, authority_guard=None, authority_key=None):
     """A single-JVM-equivalent in-process runtime: registry + local operator client + event ledger.
 
     With ``secure=True`` the v0.3.x runtime security seams are wired from the authored capabilities'
@@ -29,7 +31,13 @@ def local_runtime(operators, *, ledger_path: str | None = None, secure: bool = F
         if one declares isolation but no ``sandbox`` is wired (real confinement is the enterprise plane);
       * ``authority``, when given, enables the delegated-authority gate (a capability whose
         ``required_authority`` exceeds the leased chain is refused before its side effect).
-    All opt-in: ``secure=False`` (the default) builds exactly the runtime as before."""
+    All opt-in: ``secure=False`` (the default) builds exactly the runtime as before.
+
+    What authorises a side-effecting step (see ``redevops_mission.authority``) is the caller's choice, never a default:
+      * ``authority_guard`` — the runtime's ``AuthorityGuard`` holding the owner's envelopes (production), with an
+        optional ``authority_key`` (callable(mission) -> envelope id);
+      * ``test_policy`` — outside production only, a named ``AuthorityTestPolicy`` (e.g. ``local_test_policy``).
+    With neither, a side-effecting step is refused (``authority_denied``) and read-only missions run as before."""
     registry = build_registry(operators)
     client = LocalOperatorClient({op.name: op for op in operators})
     # `store` — an event store from `open_event_store` (e.g. Postgres) shared across processes, so a mission
@@ -54,6 +62,12 @@ def local_runtime(operators, *, ledger_path: str | None = None, secure: bool = F
             ex_kwargs["authority"] = authority
             ex_kwargs["authority_for"] = authority_for
     rt_kwargs: dict = {"store": store}
+    if test_policy is not None:
+        rt_kwargs["test_policy"] = test_policy
+    if authority_guard is not None:
+        rt_kwargs["authority"] = authority_guard
+    if authority_key is not None:
+        rt_kwargs["authority_key"] = authority_key
     if concurrency is not None:
         # Reach the runtime's built safe-parallel wave executor from the SDK boundary (not just the
         # AGENTIC_OS_MISSION_CONCURRENCY env). Independent ready nodes then run concurrently and commit in
@@ -113,15 +127,23 @@ class RunResult:
         return "\n".join(lines)
 
 
-def drive(program, operators, *, approve: bool = False, ledger_path: str | None = None, store=None,
-          secure: bool = False, sandbox=None, authority=None, concurrency: int | None = None):
+def drive(program, operators, *, approve: bool = False, approver=None, ledger_path: str | None = None, store=None,
+          secure: bool = False, sandbox=None, authority=None, concurrency: int | None = None,
+          test_policy=None, authority_guard=None, authority_key=None):
     """Create + run a mission on the local profile, applying human approvals if `approve`.
     Returns (runtime, mission_id, mission, approvals_applied) — the raw handle bundle/replay build on.
+    `approve=True` needs `approver` once a gate is waiting: the ``AuthenticatedPrincipal`` who approves it (for the
+    local profile, ``local_principal('<who>')``). It is recorded with every approval; the SDK never picks one for you,
+    and a waiting gate with no approver raises ``PrincipalRequired``.
+    `test_policy` / `authority_guard` / `authority_key` say what authorises side-effecting steps (see `local_runtime`).
     `secure`/`sandbox`/`authority` opt into the v0.3.x runtime security seams (see `local_runtime`).
     `concurrency` (>1) runs independent ready nodes concurrently via the runtime's safe-parallel wave
     executor — replay/approval/exactly-once are preserved; default None keeps the runtime's own default."""
+    if approve and approver is not None:
+        approver = require_principal(approver, action="approve")
     rt = local_runtime(operators, ledger_path=ledger_path, store=store, secure=secure, sandbox=sandbox,
-                       authority=authority, concurrency=concurrency)
+                       authority=authority, concurrency=concurrency, test_policy=test_policy,
+                       authority_guard=authority_guard, authority_key=authority_key)
     register_program_template(program)   # plan from the program's own steps, whatever its source
     mission = rt.create_mission(program.goal, policy_refs=list(program.grants), template=program.name)
     m = rt.run(mission.id)
@@ -131,16 +153,21 @@ def drive(program, operators, *, approve: bool = False, ledger_path: str | None 
         tasks = [t for t in rt.inbox() if t["mission_id"] == mission.id]
         if not tasks:
             break
+        approver = require_principal(approver, action="approve")   # a gate is waiting: someone must be named
         for t in tasks:
-            m = rt.approve(mission.id, t["node_id"], "approve")
+            m = rt.approve(mission.id, t["node_id"], "approve", principal=approver)
             approvals += 1
     return rt, mission.id, m, approvals
 
 
-def run_program(program, operators, *, approve: bool = False, ledger_path: str | None = None, store=None,
-                secure: bool = False, sandbox=None, authority=None, concurrency: int | None = None) -> RunResult:
-    rt, mid, m, approvals = drive(program, operators, approve=approve, ledger_path=ledger_path, store=store,
-                                  secure=secure, sandbox=sandbox, authority=authority, concurrency=concurrency)
+def run_program(program, operators, *, approve: bool = False, approver=None, ledger_path: str | None = None,
+                store=None, secure: bool = False, sandbox=None, authority=None, concurrency: int | None = None,
+                test_policy=None, authority_guard=None, authority_key=None) -> RunResult:
+    """Run a mission on the local profile and summarise it. Parameters as for `drive`."""
+    rt, mid, m, approvals = drive(program, operators, approve=approve, approver=approver, ledger_path=ledger_path,
+                                  store=store, secure=secure, sandbox=sandbox, authority=authority,
+                                  concurrency=concurrency, test_policy=test_policy,
+                                  authority_guard=authority_guard, authority_key=authority_key)
     pending = [t for t in rt.inbox() if t["mission_id"] == mid]
     events = rt.repo.timeline(mid)
     timeline = [e["type"] for e in events]
@@ -175,16 +202,31 @@ def run_program(program, operators, *, approve: bool = False, ledger_path: str |
     return result
 
 
-def resume_program(program, operators, mission_id: str, *, store, concurrency: int | None = None):
+def resume_program(program, operators, mission_id: str, *, store, resumed_by=None, ceiling=None,
+                   scope: str | None = None, concurrency: int | None = None, test_policy=None,
+                   authority_guard=None, authority_key=None):
     """Pick up a mission another process started, from a durable event store (``open_event_store``).
 
     Rehydrates by folding the store's events — it does NOT re-run completed nodes — so a mission that was
-    parked on a human gate comes back still parked, with its inbox task, and `rt.approve(...)` continues it.
-    Returns ``(runtime, mission)``. The program's steps are re-registered so the plan recompiles identically
-    (rehydrate fails closed on a divergent plan)."""
+    parked on a human gate comes back still parked, with its inbox task. Returns ``(runtime, mission)``. The
+    program's steps are re-registered so the plan recompiles identically (rehydrate fails closed on a divergent plan).
+
+    A rebuilt mission is read-only until someone is authorised to resume it. Pass ``resumed_by`` (an
+    ``AuthenticatedPrincipal``) and ``ceiling`` (the permission ceiling that decides whether that principal may resume
+    ``scope``; for the local profile ``StaticCeiling({"evidence.local"})``) to record a resume grant, after which
+    ``rt.approve(..., principal=...)`` continues it. ``scope`` defaults to the mission's tenant, or ``"local"``.
+    Without ``resumed_by`` the mission is restored for inspection only."""
     register_program_template(program)
-    rt = local_runtime(operators, store=store, concurrency=concurrency)
-    return rt, rt.rehydrate(mission_id)
+    rt = local_runtime(operators, store=store, concurrency=concurrency, test_policy=test_policy,
+                       authority_guard=authority_guard, authority_key=authority_key)
+    m = rt.rehydrate(mission_id)
+    if resumed_by is not None:
+        resumed_by = require_principal(resumed_by, action="resume")
+        if ceiling is None:
+            raise ValueError("resume_program: resumed_by needs the ceiling that authorises it")
+        rt.grant_resume(mission_id, principal=resumed_by, ceiling=ceiling,
+                        scope=scope or str(getattr(m, "tenant", "") or "local"))
+    return rt, m
 
 
 def pending_tasks(runtime, mission_id: str) -> list[dict]:

@@ -11,6 +11,8 @@ from redevops_mission import (
     MissionProgram, Operator, capability, export_bundle, mission_ci, step, template, validate,
 )
 
+from _authority import APPROVER, EFFECTS
+
 
 # a template a Discovery proposal can reference (in the runtime, built-ins like revenue_rescue are here)
 @template("incident_response")
@@ -60,7 +62,7 @@ def test_discovery_proposal_is_on_the_one_compilation_path():
     # ...and it is now identical to a hand-authored mission on every verb
     assert validate(program, OPERATORS).passed
     assert mission_ci(program, OPERATORS).passed
-    bundle = export_bundle(program, OPERATORS)          # auto-approves the mitigation gate
+    bundle = export_bundle(program, OPERATORS, approver=APPROVER, test_policy=EFFECTS)   # approves the mitigation gate
     assert bundle.state == "succeeded"
     assert bundle.origin["ref"] == "prop_abc123"        # the trigger travels into the audit record
     assert bundle.source == "discovery"

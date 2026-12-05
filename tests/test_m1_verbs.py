@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import os
 
+from _authority import APPROVER, EFFECTS
 from redevops_mission import profile, run_program, simulate, validate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,11 +39,11 @@ def test_revenue_rescue_profile():
 
 def test_revenue_rescue_run_parks_then_completes():
     m = _load("revenue_rescue")
-    parked = run_program(m.PROGRAM, m.OPERATORS)          # default: no auto-approve
+    parked = run_program(m.PROGRAM, m.OPERATORS, test_policy=EFFECTS)          # default: no auto-approve
     assert parked.state == "waiting_human"
     assert parked.pending and parked.pending[0]["capability"] == "billing.dunning"
 
-    done = run_program(m.PROGRAM, m.OPERATORS, approve=True)
+    done = run_program(m.PROGRAM, m.OPERATORS, approve=True, approver=APPROVER, test_policy=EFFECTS)
     assert done.succeeded and done.approvals_applied == 1
     assert done.outcome["world"]["reconciliation_staged"]
 

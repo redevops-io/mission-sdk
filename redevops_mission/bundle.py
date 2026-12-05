@@ -100,12 +100,16 @@ class CaseBundle:
 
 
 # ---- build -------------------------------------------------------------------------------------------
-def export_bundle(program, operators, *, approve: bool = True, ledger_path: str | None = None) -> CaseBundle:
-    """Run the mission (auto-approving gates by default so it reaches a terminal state) and bundle it."""
+def export_bundle(program, operators, *, approve: bool = True, approver=None, ledger_path: str | None = None,
+                  test_policy=None, authority_guard=None, authority_key=None) -> CaseBundle:
+    """Run the mission (approving gates by default so it reaches a terminal state) and bundle it.
+    A gate is approved only by ``approver`` (an ``AuthenticatedPrincipal``); ``test_policy`` / ``authority_guard`` /
+    ``authority_key`` authorise side-effecting steps, as in ``run_program``."""
     from ._compile import program_step_dicts
     from .profiles import drive
 
-    rt, mid, m, _ = drive(program, operators, approve=approve, ledger_path=ledger_path)
+    rt, mid, m, _ = drive(program, operators, approve=approve, approver=approver, ledger_path=ledger_path,
+                          test_policy=test_policy, authority_guard=authority_guard, authority_key=authority_key)
     return CaseBundle.from_run(program.name, program.goal, mid, m.state.value, m.outcome,
                                rt.store.for_mission(mid), steps=program_step_dicts(program),
                                source=program.source, origin=program.origin)

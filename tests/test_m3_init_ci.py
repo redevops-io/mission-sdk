@@ -6,6 +6,8 @@ import os
 
 from redevops_mission import MissionProgram, init_mission, mission_ci, run_program, validate
 
+from _authority import APPROVER, EFFECTS
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLES = os.path.join(HERE, os.pardir, "examples")
 
@@ -27,7 +29,7 @@ def test_init_scaffolds_runnable_mission(tmp_path):
     assert os.path.isfile(path)
     mod = _load_path(path, "_scaffolded")
     assert validate(mod.PROGRAM, mod.OPERATORS).passed
-    assert run_program(mod.PROGRAM, mod.OPERATORS, approve=True).succeeded
+    assert run_program(mod.PROGRAM, mod.OPERATORS, approve=True, approver=APPROVER, test_policy=EFFECTS).succeeded
 
 
 def test_init_rejects_bad_name(tmp_path):

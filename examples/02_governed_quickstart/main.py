@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from redevops_mission import (
     MissionProgram, Operator, capability, step, template,
-    run_program, explain, export_bundle, verify_bundle, replay_bundle,
+    run_program, explain, export_bundle, verify_bundle, replay_bundle, local_principal, local_test_policy,
 )
 
 
@@ -42,6 +42,13 @@ OPERATORS = [
     ]),
 ]
 
+# What authorises the side effect: this example's operators are in-process stubs, so it says so, by name, with a
+# test policy (recorded in the mission log, refused in the production profile). In production, pass the owner's
+# authority envelopes instead (`authority_guard=`).
+EFFECTS = local_test_policy("governed-quickstart", "in-process example operators; no external system is touched")
+# Who approves the gate: the person running this example.
+APPROVER = local_principal("quickstart-user")
+
 # The authorization surface: the program is granted exactly these permissions.
 GRANTS = ["notice:draft", "notice:publish"]
 PROGRAM = MissionProgram.from_template("publish_notice", goal="Publish the maintenance notice", grants=GRANTS)
@@ -55,15 +62,15 @@ def main() -> None:
         print(f"           {n['capability']} -> {n['produces']}")
 
     # 2. RUN WITHOUT APPROVAL - the gate must hold; the side-effecting step must not fire.
-    parked = run_program(PROGRAM, OPERATORS)
+    parked = run_program(PROGRAM, OPERATORS, test_policy=EFFECTS)
     print(f"no approval : state={parked.state} succeeded={parked.succeeded} pending_gates={len(parked.pending)}")
 
     # 3. RUN WITH APPROVAL - the gate is driven to completion.
-    done = run_program(PROGRAM, OPERATORS, approve=True)
+    done = run_program(PROGRAM, OPERATORS, approve=True, approver=APPROVER, test_policy=EFFECTS)
     print(f"approved    : state={done.state} succeeded={done.succeeded} approvals_applied={done.approvals_applied}")
 
     # 4. RECEIPT - sealed bundle, verified without re-running, then replayed.
-    bundle = export_bundle(PROGRAM, OPERATORS)
+    bundle = export_bundle(PROGRAM, OPERATORS, approver=APPROVER, test_policy=EFFECTS)
     report = verify_bundle(bundle)
     replay = replay_bundle(bundle, OPERATORS)
     print(f"receipt     : integrity_ok={report.integrity_ok} succeeded={report.succeeded}")

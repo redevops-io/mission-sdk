@@ -6,8 +6,8 @@ from the README alone — a different shape again from Revenue Rescue (branching
 S21 (parallel merge/verify): a straight chain gated before the one irreversible, side-effecting step.
 
     rdo mission validate examples/deploy_release/mission.py
-    rdo mission run      examples/deploy_release/mission.py --approve
-    rdo mission bundle   examples/deploy_release/mission.py --out /tmp/release.json
+    rdo mission run      examples/deploy_release/mission.py --approve --approver <you> --allow-local-effects
+    rdo mission bundle   examples/deploy_release/mission.py --approver <you> --allow-local-effects --out /tmp/release.json
     rdo mission replay   examples/deploy_release/mission.py /tmp/release.json
 """
 from __future__ import annotations
