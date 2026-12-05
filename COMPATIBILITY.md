@@ -7,7 +7,7 @@ page is the human-readable matrix; `rdo doctor` reports what is **actually insta
 |---|---|---|
 | **mission-sdk** (`redevops-mission`) | `0.3.10` | this repo — the public SDK boundary |
 | Python | `>= 3.11` | `requires-python` in `pyproject.toml` |
-| `agentic-os` | pinned at tag `v0.4.3` (`pyproject.toml`; latest agentic-os tag at 2026-11-24; `v0.3.8` of this SDK pinned `v0.3.39`) | hard dependency — the Mission execution/replay/governance engine, resolved from git by `pip install` |
+| `agentic-os` | pinned at tag `v0.7.0` (`pyproject.toml`; the agentic-os release of 2026-12-05; `v0.3.10` of this SDK pinned `v0.4.3`) | hard dependency — the Mission execution/replay/governance engine, resolved from git by `pip install` |
 | `runtime-contracts` | `>= 0.3` (not enforced by this SDK's `pyproject.toml`) | canonical contracts (pulled transitively where used) |
 | `context-runtime` | not enforced | context/optimization capabilities (optional at runtime). Its `__version__` is `0.1.0`; tags `v0.1.0`, `v0.2.0`, `v0.3.0` and `wN` exist, so a numeric minimum is ambiguous. |
 | `discovery-runtime` | `v0.1.x` line | discovery/intent/evidence (optional at runtime). Its real line is `v0.1.x`; tags `v0.3.0` and `v0.4.0` are superseded strays (see that repo's README), so do not pin by numeric minimum. |
