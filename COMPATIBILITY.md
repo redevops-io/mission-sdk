@@ -5,9 +5,9 @@ page is the human-readable matrix; `rdo doctor` reports what is **actually insta
 
 | Component | This release | Notes |
 |---|---|---|
-| **mission-sdk** (`redevops-mission`) | `0.4.0` | this repo — the public SDK boundary |
+| **mission-sdk** (`redevops-mission`) | `0.4.1` | this repo — the public SDK boundary |
 | Python | `>= 3.11` | `requires-python` in `pyproject.toml` |
-| `agentic-os` | pinned at tag `v0.7.0` (`pyproject.toml`; the agentic-os release of 2026-12-05; `v0.3.10` of this SDK pinned `v0.4.3`; `v0.4.0` follows its authority rules, see the changelog) | hard dependency — the Mission execution/replay/governance engine, resolved from git by `pip install` |
+| `agentic-os` | pinned at tag `v0.8.0` (`pyproject.toml`; the agentic-os release of 2026-12-06; `v0.4.0` of this SDK pinned `v0.7.0`, `v0.3.10` pinned `v0.4.3`; from `v0.4.0` the SDK follows the runtime's authority rules, see the changelog) | hard dependency — the Mission execution/replay/governance engine, resolved from git by `pip install` |
 | `runtime-contracts` | `>= 0.3` (not enforced by this SDK's `pyproject.toml`) | canonical contracts (pulled transitively where used) |
 | `context-runtime` | not enforced | context/optimization capabilities (optional at runtime). Its `__version__` is `0.1.0`; tags `v0.1.0`, `v0.2.0`, `v0.3.0` and `wN` exist, so a numeric minimum is ambiguous. |
 | `discovery-runtime` | `v0.1.x` line | discovery/intent/evidence (optional at runtime). Its real line is `v0.1.x`; tags `v0.3.0` and `v0.4.0` are superseded strays (see that repo's README), so do not pin by numeric minimum. |
@@ -27,9 +27,9 @@ Reports the installed component versions, whether the runtime imports, and wheth
 — the fastest way to confirm an environment is benchmark-ready. Example output:
 
 ```text
-mission-sdk        0.4.0                        OK
+mission-sdk        0.4.1                        OK
 python             3.12.14                      OK
-agentic-os         0.7.0                        OK
+agentic-os         0.8.0                        OK
 minimal mission    runs                         OK
 ```
 
@@ -52,10 +52,10 @@ minimal mission    runs                         OK
 
 ```bash
 # redevops-mission is not on PyPI; install extras from the git tag (or `pip install -e ".[langgraph]"` in a clone)
-pip install "redevops-mission[langgraph] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.0"   # LangGraph deps
-pip install "redevops-mission[langchain] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.0"   # LangChain deps
-pip install "redevops-mission[telemetry] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.0"   # telemetry bridges
-pip install "redevops-mission[full] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.0"        # everything above
+pip install "redevops-mission[langgraph] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.1"   # LangGraph deps
+pip install "redevops-mission[langchain] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.1"   # LangChain deps
+pip install "redevops-mission[telemetry] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.1"   # telemetry bridges
+pip install "redevops-mission[full] @ git+https://github.com/redevops-io/mission-sdk.git@v0.4.1"        # everything above
 ```
 
 The default install needs **no provider key and no extra** to run

@@ -2,10 +2,16 @@
 
 No curated changelog has been kept for this repository. The history is:
 
-- Git tags: `v0.1.0-alpha`, `v0.3.0` ... `v0.3.10`, `v0.4.0` (there is no `v0.2.x`): <https://github.com/redevops-io/mission-sdk/tags>
-- One GitHub release (`v0.1.0-alpha`): <https://github.com/redevops-io/mission-sdk/releases>
+- Git tags: `v0.1.0-alpha`, `v0.3.0` ... `v0.3.10`, `v0.4.0`, `v0.4.1` (there is no `v0.2.x`): <https://github.com/redevops-io/mission-sdk/tags>
+- GitHub releases (`v0.1.0-alpha`, `v0.3.8`, `v0.4.0`, `v0.4.1`): <https://github.com/redevops-io/mission-sdk/releases>
 - Per-release commits: `git log --oneline v0.3.7..v0.3.8`, and so on.
 - Version and runtime pins per release: [COMPATIBILITY.md](COMPATIBILITY.md).
+
+## 0.4.1
+
+- Pin kernel `agentic-os` to `v0.8.0` (was `v0.7.0`). Nothing in the SDK's own API changed; the 55 tests pass on it
+  unchanged. The runtime adds `POST /missions/<id>/resume` for a mission rebuilt after a restart, and reads its managed
+  secrets from the secret store before the environment (see the agentic-os v0.8.0 release notes).
 
 ## 0.4.0
 
