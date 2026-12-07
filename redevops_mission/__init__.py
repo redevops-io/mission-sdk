@@ -25,7 +25,7 @@ from .profiles import RunResult, pending_tasks, resume_program, run_program
 from .program import MissionProgram, MissionProposal, MissionStep
 from .scaffold import init_mission
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 __all__ = [
     "template", "step", "capability", "Operator",

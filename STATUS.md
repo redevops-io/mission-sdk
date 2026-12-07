@@ -1,6 +1,6 @@
 # Status
 
-Last verification date: **2026-12-05**. Package version `0.4.0` (`redevops_mission.__version__`).
+Last verification date: **2026-12-06**. Package version `0.4.1` (`redevops_mission.__version__`).
 
 **Maturity: alpha.** Reference SDK. Not a production service. Not independently validated.
 
@@ -13,7 +13,7 @@ Last verification date: **2026-12-05**. Package version `0.4.0` (`redevops_missi
 | `explain` / `validate` / `simulate` / `profile` without execution | `tests/`, CI `quickstart` job |
 | Sealed case bundle, `verify_bundle`, `replay_bundle` | `examples/00_minimal`, `tests/adoption` |
 | `rdo` CLI verbs (`init validate explain profile simulate run bundle replay ci doctor`) | CI `quickstart` and `replay` jobs |
-| Test suite | `python -m pytest -q` -> 55 passed (2026-12-05, fresh Python 3.11 venv, agentic-os `v0.7.0`) |
+| Test suite | `python -m pytest -q` -> 55 passed (2026-12-06, fresh Python 3.11 venv, agentic-os `v0.8.0`) |
 
 ## Proposed / not claimed
 
@@ -40,7 +40,7 @@ Last verification date: **2026-12-05**. Package version `0.4.0` (`redevops_missi
   checked by hand once (2026-10-15).
 - Tested on Linux x86_64 with Python 3.12 only (declared minimum 3.11).
 - `COMPATIBILITY.md` pins are maintained by hand.
-- GitHub has one release (`v0.1.0-alpha`) while tags run to `v0.4.0`; see [CHANGELOG](CHANGELOG.md).
+- GitHub releases exist for `v0.1.0-alpha`, `v0.3.8`, `v0.4.0` and `v0.4.1`; the tags run from `v0.1.0-alpha` to `v0.4.1`; see [CHANGELOG](CHANGELOG.md).
 
 ## Evidence
 
